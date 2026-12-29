@@ -262,7 +262,7 @@ class PositionalEmbedding(layers.Module):
         [jnp.sin(scaled_time), jnp.cos(scaled_time)], axis=-1
     ).astype(self.fprop_dtype)
     # Force usage of `np` to compute static values at trace time.
-    embs = jnp.pad(embs, [[0, 0], [0, 0], [0, np.mod(self.embedding_dim, 2)]])
+    embs = jnp.pad(embs, [[0, 0], [0, 0], [0, np.mod(self.embedding_dim, 2)]])  # pyrefly: ignore[bad-argument-type]
     return embs
 
 
