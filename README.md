@@ -87,6 +87,12 @@ video_embeddings, text_embeddings, _ = forward_fn(
   video_inputs, text_ids, text_paddings)  # Shape = [batch_size, feature_channels].
 ```
 
+The `c4_en` tokenizer uses the Hugging Face Hub cache, just like the model
+weights. To load a copy from disk, download
+[spiece.model](https://huggingface.co/google/siglip-base-patch16-224/blob/main/spiece.model)
+and use `vp.load_text_tokenizer('c4_en', model_path='/path/to/spiece.model')`.
+The original `cc_en.32000/sentencepiece.model` file also works.
+
 ## Video Classification example
 We provide a [Colab notebook for video classification](https://colab.research.google.com/github/google-deepmind/videoprism/blob/main/videoprism/colabs/videoprism_video_classification_demo.ipynb) to
 show how to fine-tune VideoPrism for video classification by keeping
