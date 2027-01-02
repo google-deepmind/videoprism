@@ -14,6 +14,9 @@
 
 """Tests for VideoPrism models."""
 
+import os
+from unittest import mock
+
 from absl.testing import absltest
 from absl.testing import parameterized
 import jax
@@ -21,6 +24,11 @@ from jax import numpy as jnp
 import numpy as np
 from videoprism import models
 from videoprism import tokenizers
+
+
+_SPM_PATH = os.path.join(
+    os.path.dirname(__file__), 'assets', 'testdata', 'test_spm.model'
+)
 
 
 class ModelsTest(parameterized.TestCase):
@@ -90,12 +98,26 @@ class ModelsTest(parameterized.TestCase):
     self.assertEqual(vision_embeddings.shape, (batch_size, 768))
     self.assertEqual(text_embeddings.shape, (batch_size, 768))
 
-  def test_tokenize_texts(self):
-    import os
-    spm_path = os.path.join(
-        os.path.dirname(__file__), 'assets', 'testdata', 'test_spm.model'
+  def test_load_text_tokenizer_from_hub(self):
+    with mock.patch.object(
+        models.huggingface_hub, 'hf_hub_download', return_value=_SPM_PATH
+    ) as download:
+      tokenizer = models.load_text_tokenizer('c4_en')
+    download.assert_called_once_with(
+        repo_id='google/siglip-base-patch16-224', filename='spiece.model'
     )
-    model = tokenizers.SentencePieceTokenizer(spm_path)
+    self.assertEqual(tokenizer.to_int('blah'), [80, 180, 60])
+
+  def test_load_text_tokenizer_from_local_path(self):
+    with mock.patch.object(models.huggingface_hub, 'hf_hub_download') as download:
+      tokenizer = models.load_text_tokenizer('c4_en', model_path=_SPM_PATH)
+      with self.assertRaisesRegex(ValueError, 'not found'):
+        models.load_text_tokenizer('unknown', model_path=_SPM_PATH)
+    download.assert_not_called()
+    self.assertEqual(tokenizer.to_int('blah'), [80, 180, 60])
+
+  def test_tokenize_texts(self):
+    model = tokenizers.SentencePieceTokenizer(_SPM_PATH)
     ids, paddings = models.tokenize_texts(
         model,
         ['blah', 'blah blah', 'blah blah blah'],

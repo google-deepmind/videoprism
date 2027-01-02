@@ -54,7 +54,8 @@ SSV2_NUM_CLASSES: int = 174
 TEXT_MAX_LEN: int = 64
 TEXT_TOKENIZERS = {
     'c4_en': {
-        'model_path': 'gs://t5-data/vocabs/cc_en.32000/sentencepiece.model',
+        'repo_id': 'google/siglip-base-patch16-224',
+        'filename': 'spiece.model',
         'vocab_size': 32_000,
     },
 }
@@ -336,11 +337,15 @@ def load_pretrained_weights(
   return jax.tree_util.tree_map(jnp.asarray, variables)
 
 
-def load_text_tokenizer(name: str) -> tokenizers.Tokenizer:
+def load_text_tokenizer(
+    name: str, *, model_path: str | None = None
+) -> tokenizers.Tokenizer:
   """Loads a text tokenizer by name.
 
   Args:
     name: A string for the text tokenizer model name.
+    model_path: Optional path to a matching SentencePiece model. By default,
+      use the Hugging Face Hub cache, downloading the file if needed.
 
   Returns:
     A text tokenizer.
@@ -348,7 +353,11 @@ def load_text_tokenizer(name: str) -> tokenizers.Tokenizer:
   if name not in TEXT_TOKENIZERS:
     raise ValueError(f'Text tokenizer `{name}` not found.')
 
-  model_path = TEXT_TOKENIZERS[name]['model_path']
+  if model_path is None:
+    config = TEXT_TOKENIZERS[name]
+    model_path = huggingface_hub.hf_hub_download(
+        repo_id=config['repo_id'], filename=config['filename']
+    )
   return tokenizers.SentencePieceTokenizer(model_path)
 
 
